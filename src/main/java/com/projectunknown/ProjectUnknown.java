@@ -2,6 +2,7 @@ package com.projectunknown;
 
 import com.projectunknown.networking.ModNetworking;
 import net.fabricmc.api.ModInitializer;
+import com.projectunknown.registry.ModContent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -12,6 +13,7 @@ public class ProjectUnknown implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ModContent.register();
         ModNetworking.register();
         LOGGER.info("Project: UNKNOWN loaded");
     }

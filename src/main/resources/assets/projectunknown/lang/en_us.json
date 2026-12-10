@@ -1,4 +1,27 @@
 {
   "key.category.projectunknown.main": "Project: UNKNOWN",
-  "key.projectunknown.open": "Open Creator Terminal"
+  "key.projectunknown.open": "Open Creator Terminal",
+  "itemGroup.projectunknown": "Project: UNKNOWN",
+  "block.projectunknown.anomaly_core": "Anomaly Core",
+  "block.projectunknown.strange_symbol": "Strange Symbol",
+  "block.projectunknown.corrupted_block": "Corrupted Block",
+  "block.projectunknown.research_terminal": "Research Terminal",
+  "block.projectunknown.unknown_material": "Unknown Material",
+  "block.projectunknown.signal_block": "Signal Block",
+  "block.projectunknown.sealed_door": "Sealed Door",
+  "item.projectunknown.unknown_fragment": "Unknown Fragment",
+  "item.projectunknown.encrypted_document": "Encrypted Document",
+  "item.projectunknown.research_keycard": "Research Keycard",
+  "item.projectunknown.strange_photograph": "Strange Photograph",
+  "item.projectunknown.signal_receiver": "Signal Receiver",
+  "item.projectunknown.classified_file": "Classified File",
+  "lore.projectunknown.unknown_fragment": "It is warm to the touch.",
+  "lore.projectunknown.encrypted_document": "The text will not hold still.",
+  "lore.projectunknown.research_keycard": "Opens sealed doors.",
+  "lore.projectunknown.strange_photograph": "You do not remember taking this.",
+  "lore.projectunknown.signal_receiver": "Right-click to search for a signal.",
+  "lore.projectunknown.classified_file": "Level 4 clearance only.",
+  "message.projectunknown.sealed": "Sealed. A Research Keycard is required.",
+  "message.projectunknown.no_signal": "No signal.",
+  "message.projectunknown.signal": "Signal detected: %s blocks away."
 }

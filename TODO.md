@@ -7,7 +7,7 @@
 - [ ] Custom tab icons
 ## Later
 - [ ] Dashboard quick controls (needs world actions)
-- [ ] 2 Blocks and items
+- [ ] 2 Blocks and items (code written, untested)
 - [ ] 3 Anomaly framework
 - [ ] 4 Entities
 - [ ] 5 Event engine
