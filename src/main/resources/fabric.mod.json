@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "projectunknown",
+  "version": "${version}",
+  "name": "Project: UNKNOWN",
+  "description": "An in-game toolkit for building Minecraft ARGs.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.projectunknown.ProjectUnknown"],
+    "client": ["com.projectunknown.client.ProjectUnknownClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

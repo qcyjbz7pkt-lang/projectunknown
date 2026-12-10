@@ -1,0 +1,49 @@
+package com.projectunknown.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.projectunknown.client.gui.ActivityLog;
+import com.projectunknown.client.gui.CreatorScreen;
+import com.projectunknown.networking.CreatorResponsePayload;
+import com.projectunknown.networking.RequestCreatorPayload;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+/** Client entrypoint: keybind and screen opening. */
+public class ProjectUnknownClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        // Default key is U. Players can change it in Options > Controls > Key Binds.
+        KeyMapping openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.projectunknown.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, "category.projectunknown"));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openKey.consumeClick()) {
+                if (client.player == null) continue;
+                if (ClientPlayNetworking.canSend(RequestCreatorPayload.TYPE)) {
+                    ClientPlayNetworking.send(new RequestCreatorPayload());
+                } else {
+                    client.player.displayClientMessage(
+                            Component.literal("This server does not have Project: UNKNOWN."), true);
+                }
+            }
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(CreatorResponsePayload.TYPE, (payload, context) -> {
+            if (!payload.allowed()) {
+                context.player().displayClientMessage(Component.literal("Access denied."), true);
+            } else if (context.client().screen == null) {
+                ActivityLog.add("Creator terminal opened");
+                context.client().setScreen(new CreatorScreen());
+            }
+        });
+
+        // Don't carry one world's log into another.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ActivityLog.clear());
+    }
+}
