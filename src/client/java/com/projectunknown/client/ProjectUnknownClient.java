@@ -2,7 +2,10 @@ package com.projectunknown.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.projectunknown.client.gui.ActivityLog;
+import com.projectunknown.client.gui.AnomalyCache;
 import com.projectunknown.client.gui.CreatorScreen;
+import com.projectunknown.networking.AnomalyActionPayload;
+import com.projectunknown.networking.AnomalyListPayload;
 import com.projectunknown.networking.CreatorResponsePayload;
 import com.projectunknown.networking.RequestCreatorPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -44,10 +47,19 @@ public class ProjectUnknownClient implements ClientModInitializer {
             } else if (context.client().screen == null) {
                 ActivityLog.add("Creator terminal opened");
                 context.client().setScreen(new CreatorScreen());
+                ClientPlayNetworking.send(new AnomalyActionPayload("list", "", ""));
             }
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(AnomalyListPayload.TYPE, (payload, context) -> {
+            AnomalyCache.update(payload.json(), payload.brokenFiles());
+            if (context.client().screen instanceof CreatorScreen screen) screen.refresh();
+        });
+
         // Don't carry one world's log into another.
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ActivityLog.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ActivityLog.clear();
+            AnomalyCache.clear();
+        });
     }
 }

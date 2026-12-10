@@ -1,5 +1,6 @@
 package com.projectunknown.networking;
 
+import com.projectunknown.anomaly.AnomalyManager;
 import com.projectunknown.util.CreatorPermissions;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -11,6 +12,17 @@ public final class ModNetworking {
     public static void register() {
         PayloadTypeRegistry.playC2S().register(RequestCreatorPayload.TYPE, RequestCreatorPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(CreatorResponsePayload.TYPE, CreatorResponsePayload.CODEC);
+
+        PayloadTypeRegistry.playC2S().register(AnomalyActionPayload.TYPE, AnomalyActionPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(AnomalyListPayload.TYPE, AnomalyListPayload.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(AnomalyActionPayload.TYPE, (payload, context) -> {
+            // Checked on every request: a modified client could send these at any time.
+            if (!CreatorPermissions.isCreator(context.player())) return;
+            AnomalyManager.apply(context.player(), payload.action(), payload.id(), payload.value());
+            context.responseSender().sendPacket(
+                    new AnomalyListPayload(AnomalyManager.toJson(), AnomalyManager.brokenFiles()));
+        });
 
         ServerPlayNetworking.registerGlobalReceiver(RequestCreatorPayload.TYPE, (payload, context) ->
                 context.responseSender().sendPacket(

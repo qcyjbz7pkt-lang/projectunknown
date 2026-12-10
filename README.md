@@ -1,4 +1,4 @@
-# Project: UNKNOWN (Milestone 2)
+# Project: UNKNOWN (Milestone 3)
 Minecraft 1.21.11, Fabric, Java 21.
 
 **Status: written but never compiled or run.**

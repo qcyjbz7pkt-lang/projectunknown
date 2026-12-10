@@ -1,6 +1,9 @@
 package com.projectunknown;
 
+import com.projectunknown.anomaly.AnomalyManager;
 import com.projectunknown.networking.ModNetworking;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.api.ModInitializer;
 import com.projectunknown.registry.ModContent;
 import org.slf4j.Logger;
@@ -15,6 +18,9 @@ public class ProjectUnknown implements ModInitializer {
     public void onInitialize() {
         ModContent.register();
         ModNetworking.register();
+        ServerLifecycleEvents.SERVER_STARTED.register(AnomalyManager::load);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> AnomalyManager.clear());
+        ServerTickEvents.END_SERVER_TICK.register(AnomalyManager::tick);
         LOGGER.info("Project: UNKNOWN loaded");
     }
 }
