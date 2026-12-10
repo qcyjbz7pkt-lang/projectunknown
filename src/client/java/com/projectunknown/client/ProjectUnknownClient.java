@@ -4,6 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.projectunknown.client.gui.ActivityLog;
 import com.projectunknown.client.gui.AnomalyCache;
 import com.projectunknown.client.gui.CreatorScreen;
+import com.projectunknown.client.gui.EntityCache;
+import com.projectunknown.client.render.WatcherRenderer;
+import com.projectunknown.entity.ModEntities;
+import com.projectunknown.networking.EntityActionPayload;
+import com.projectunknown.networking.EntityListPayload;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import com.projectunknown.networking.AnomalyActionPayload;
 import com.projectunknown.networking.AnomalyListPayload;
 import com.projectunknown.networking.CreatorResponsePayload;
@@ -22,6 +28,8 @@ import org.lwjgl.glfw.GLFW;
 public class ProjectUnknownClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        EntityRendererRegistry.register(ModEntities.WATCHER, WatcherRenderer::new);
+
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("projectunknown", "main"));
 
@@ -48,6 +56,7 @@ public class ProjectUnknownClient implements ClientModInitializer {
                 ActivityLog.add("Creator terminal opened");
                 context.client().setScreen(new CreatorScreen());
                 ClientPlayNetworking.send(new AnomalyActionPayload("list", "", ""));
+                ClientPlayNetworking.send(new EntityActionPayload("list", "", ""));
             }
         });
 
@@ -56,10 +65,16 @@ public class ProjectUnknownClient implements ClientModInitializer {
             if (context.client().screen instanceof CreatorScreen screen) screen.refresh();
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(EntityListPayload.TYPE, (payload, context) -> {
+            EntityCache.update(payload.json());
+            if (context.client().screen instanceof CreatorScreen screen) screen.refresh();
+        });
+
         // Don't carry one world's log into another.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ActivityLog.clear();
             AnomalyCache.clear();
+            EntityCache.clear();
         });
     }
 }

@@ -1,6 +1,9 @@
 package com.projectunknown.client.gui;
 
 import com.projectunknown.anomaly.Anomaly;
+import com.projectunknown.entity.EntityConfig;
+import com.projectunknown.entity.WatcherEntity;
+import com.projectunknown.networking.EntityActionPayload;
 import com.projectunknown.networking.AnomalyActionPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,6 +29,8 @@ public class CreatorScreen extends Screen {
     private String selected = "";
     private int page;
     private boolean confirmDelete;
+    private String selectedEntity = "";
+    private int entityPage;
 
     public CreatorScreen() {
         super(Component.literal("Project: UNKNOWN"));
@@ -40,11 +45,13 @@ public class CreatorScreen extends Screen {
                     () -> tab == entry, () -> {
                         tab = entry;
                         send("list", "", "");
+                        sendEntity("list", "", "");
                         refresh();
                     }));
             y += rowHeight;
         }
         if (tab == CreatorTab.ANOMALIES) addAnomalyWidgets();
+        if (tab == CreatorTab.ENTITIES) addEntityWidgets();
     }
 
     /** Rebuilds the buttons, for example after the server sends new data. */
@@ -61,8 +68,9 @@ public class CreatorScreen extends Screen {
         int w = width - MARGIN - 8 - x;
         int top = MARGIN + HEADER + 22;
 
-        button(x, top, w / 2 - 2, "+ Footsteps", () -> send("create", "", "footsteps"));
-        button(x + w / 2, top, w / 2, "+ Distortion", () -> send("create", "", "distortion"));
+        button(x, top, w / 3 - 2, "+ Steps", () -> send("create", "", "footsteps"));
+        button(x + w / 3, top, w / 3 - 2, "+ Distort", () -> send("create", "", "distortion"));
+        button(x + 2 * (w / 3), top, w / 3, "+ Watcher", () -> send("create", "", "watcher"));
 
         java.util.List<Anomaly> all = AnomalyCache.list();
         int pages = Math.max(1, (all.size() + ROWS - 1) / ROWS);
@@ -92,8 +100,10 @@ public class CreatorScreen extends Screen {
         button(x + w - 54, y, 54, "Rename", () -> send("rename", a.id, nameBox.getValue()));
 
         y += 18;
-        button(x, y, w / 2 - 2, a.enabled ? "Disable" : "Enable", () -> send("toggle", a.id, ""));
-        button(x + w / 2, y, w / 2, "Time: " + a.time, () -> send("time", a.id, ""));
+        int columns = a.type.equals("watcher") ? 3 : 2;
+        button(x, y, w / columns - 2, a.enabled ? "Disable" : "Enable", () -> send("toggle", a.id, ""));
+        button(x + w / columns, y, w / columns - 2, "Time: " + a.time, () -> send("time", a.id, ""));
+        if (columns == 3) button(x + 2 * (w / 3), y, w / 3, a.entity, () -> send("entity", a.id, ""));
 
         y += 18;
         int quarter = w / 4;
@@ -111,6 +121,79 @@ public class CreatorScreen extends Screen {
             confirmDelete = !confirmDelete;
             refresh();
         });
+    }
+
+    private void sendEntity(String action, String id, String value) {
+        ClientPlayNetworking.send(new EntityActionPayload(action, id, value));
+    }
+
+    private void addEntityWidgets() {
+        int x = MARGIN + SIDEBAR + 8;
+        int w = width - MARGIN - 8 - x;
+        int top = MARGIN + HEADER + 22;
+
+        button(x, top, w / 2 - 2, "+ New entity", () -> sendEntity("create", "", ""));
+        button(x + w / 2, top, w / 2, "Remove spawned", () -> sendEntity("remove_all", "", ""));
+
+        java.util.List<EntityConfig> all = EntityCache.list();
+        int pages = Math.max(1, (all.size() + 3 - 1) / 3);
+        entityPage = Math.min(entityPage, pages - 1);
+        for (int i = 0; i < 3 && entityPage * 3 + i < all.size(); i++) {
+            EntityConfig c = all.get(entityPage * 3 + i);
+            addRenderableWidget(new TerminalButton(x, top + 18 + i * 16, w - 22, 15, c.name,
+                    () -> c.id.equals(selectedEntity), () -> {
+                        selectedEntity = c.id;
+                        confirmDelete = false;
+                        refresh();
+                    }));
+        }
+        if (pages > 1) {
+            button(x + w - 20, top + 18, 20, "^", () -> { entityPage = Math.max(0, entityPage - 1); refresh(); });
+            button(x + w - 20, top + 50, 20, "v", () -> { entityPage++; refresh(); });
+        }
+
+        EntityConfig c = null;
+        for (EntityConfig entry : all) {
+            if (entry.id.equals(selectedEntity)) c = entry;
+        }
+        if (c == null) return;
+        String id = c.id;
+        int y = top + 68;
+        EditBox nameBox = new EditBox(font, x, y, w - 58, 15, Component.literal("Name"));
+        nameBox.setMaxLength(40);
+        nameBox.setValue(c.name);
+        addRenderableWidget(nameBox);
+        button(x + w - 54, y, 54, "Rename", () -> sendEntity("rename", id, nameBox.getValue()));
+
+        pair(x, y += 18, w, "Look: " + c.look, "look", "Mode: " + c.behaviour, "behaviour", id);
+        stepper(x, y += 18, w, "Size " + String.format(java.util.Locale.ROOT, "%.1f", c.scale), "scale",
+                "Speed " + String.format(java.util.Locale.ROOT, "%.2f", c.speed), "speed", id);
+        stepper(x, y += 18, w, "Hide " + c.vanishDistance, "vanish", "Life " + c.lifetimeSeconds, "life", id);
+        y += 18;
+        int third = w / 3;
+        button(x, y, third - 2, "Spawn", () -> sendEntity("spawn", id, ""));
+        button(x + third, y, third - 2, c.sound ? "Sound on" : "Sound off", () -> sendEntity("sound", id, ""));
+        button(x + 2 * third, y, third, confirmDelete ? "Sure?" : "Delete", () -> {
+            if (confirmDelete) sendEntity("delete", id, "");
+            confirmDelete = !confirmDelete;
+            refresh();
+        });
+    }
+
+    private void pair(int x, int y, int w, String left, String leftAction, String right, String rightAction, String id) {
+        button(x, y, w / 2 - 2, left, () -> sendEntity(leftAction, id, ""));
+        button(x + w / 2, y, w / 2, right, () -> sendEntity(rightAction, id, ""));
+    }
+
+    /** Two "label - +" controls on one row. */
+    private void stepper(int x, int y, int w, String left, String leftKey, String right, String rightKey, String id) {
+        int half = w / 2;
+        button(x, y, 14, "-", () -> sendEntity(leftKey + "_down", id, ""));
+        button(x + 15, y, half - 32, left, () -> {});
+        button(x + half - 16, y, 14, "+", () -> sendEntity(leftKey + "_up", id, ""));
+        button(x + half, y, 14, "-", () -> sendEntity(rightKey + "_down", id, ""));
+        button(x + half + 15, y, half - 32, right, () -> {});
+        button(x + w - 16, y, 14, "+", () -> sendEntity(rightKey + "_up", id, ""));
     }
 
     private void button(int x, int y, int w, String label, Runnable action) {
@@ -152,6 +235,8 @@ public class CreatorScreen extends Screen {
                 String info = "Range " + a.radius + ", wait " + a.cooldownSeconds + "s, at " + a.x + " " + a.y + " " + a.z;
                 g.drawString(font, font.plainSubstrByWidth(info, textWidth), x, MARGIN + HEADER + 180, DIM, false);
             }
+        } else if (tab == CreatorTab.ENTITIES) {
+            // The buttons are the whole page.
         } else {
             y = drawWrapped(g, tab.description, x, y, textWidth, TEXT);
             drawWrapped(g, "OFFLINE: planned for Milestone " + tab.milestone + ".", x, y + 6, textWidth, DIM);
@@ -164,13 +249,19 @@ public class CreatorScreen extends Screen {
         long time = minecraft.level.getDayTime();
         String weather = minecraft.level.isThundering() ? "Thunder" : minecraft.level.isRaining() ? "Rain" : "Clear";
 
+        int loaded = 0;
+        for (net.minecraft.world.entity.Entity entity : minecraft.level.entitiesForRendering()) {
+            if (entity instanceof WatcherEntity) loaded++;
+        }
+
         String[] lines = {
                 "World: " + (server != null ? server.getWorldData().getLevelName() : "Multiplayer server"),
                 "Dimension: " + minecraft.level.dimension().identifier(),
                 "Position: " + minecraft.player.blockPosition().toShortString(),
                 "Day " + (time / 24000) + ", tick " + (time % 24000) + ", " + weather,
                 "Anomalies: " + AnomalyCache.list().size() + " (" + AnomalyCache.activeCount() + " active)",
-                "Events / entities: not built yet"
+                "Custom entities loaded: " + loaded,
+                "Events: not built yet"
         };
         for (String line : lines) {
             y = drawWrapped(g, line, x, y, textWidth, TEXT);

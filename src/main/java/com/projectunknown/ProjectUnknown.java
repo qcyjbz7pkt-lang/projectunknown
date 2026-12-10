@@ -1,6 +1,8 @@
 package com.projectunknown;
 
 import com.projectunknown.anomaly.AnomalyManager;
+import com.projectunknown.entity.EntityManager;
+import com.projectunknown.entity.ModEntities;
 import com.projectunknown.networking.ModNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -17,7 +19,10 @@ public class ProjectUnknown implements ModInitializer {
     @Override
     public void onInitialize() {
         ModContent.register();
+        ModEntities.register();
         ModNetworking.register();
+        ServerLifecycleEvents.SERVER_STARTED.register(EntityManager::load);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> EntityManager.clear());
         ServerLifecycleEvents.SERVER_STARTED.register(AnomalyManager::load);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> AnomalyManager.clear());
         ServerTickEvents.END_SERVER_TICK.register(AnomalyManager::tick);

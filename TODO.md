@@ -9,7 +9,7 @@
 - [ ] Dashboard quick controls (needs world actions)
 - [ ] 2 Blocks and items (code written, untested)
 - [ ] 3 Anomaly framework (code written, untested)
-- [ ] 4 Entities
+- [ ] 4 Entities (code written, untested)
 - [ ] 5 Event engine
 - [ ] 6 Cinematics, world effects, audio
 - [ ] 7 Lore and structures

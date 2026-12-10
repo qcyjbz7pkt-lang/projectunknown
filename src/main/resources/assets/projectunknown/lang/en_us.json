@@ -23,5 +23,6 @@
   "lore.projectunknown.classified_file": "Level 4 clearance only.",
   "message.projectunknown.sealed": "Sealed. A Research Keycard is required.",
   "message.projectunknown.no_signal": "No signal.",
-  "message.projectunknown.signal": "Signal detected: %s blocks away."
+  "message.projectunknown.signal": "Signal detected: %s blocks away.",
+  "entity.projectunknown.watcher": "The Watcher"
 }

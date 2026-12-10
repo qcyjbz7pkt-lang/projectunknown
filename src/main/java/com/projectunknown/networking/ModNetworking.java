@@ -1,6 +1,7 @@
 package com.projectunknown.networking;
 
 import com.projectunknown.anomaly.AnomalyManager;
+import com.projectunknown.entity.EntityManager;
 import com.projectunknown.util.CreatorPermissions;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -22,6 +23,15 @@ public final class ModNetworking {
             AnomalyManager.apply(context.player(), payload.action(), payload.id(), payload.value());
             context.responseSender().sendPacket(
                     new AnomalyListPayload(AnomalyManager.toJson(), AnomalyManager.brokenFiles()));
+        });
+
+        PayloadTypeRegistry.playC2S().register(EntityActionPayload.TYPE, EntityActionPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(EntityListPayload.TYPE, EntityListPayload.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(EntityActionPayload.TYPE, (payload, context) -> {
+            if (!CreatorPermissions.isCreator(context.player())) return;
+            EntityManager.apply(context.player(), payload.action(), payload.id(), payload.value());
+            context.responseSender().sendPacket(new EntityListPayload(EntityManager.toJson(), 0));
         });
 
         ServerPlayNetworking.registerGlobalReceiver(RequestCreatorPayload.TYPE, (payload, context) ->

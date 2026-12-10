@@ -3,6 +3,9 @@ package com.projectunknown.anomaly;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.projectunknown.ProjectUnknown;
+import com.projectunknown.entity.EntityConfig;
+import com.projectunknown.entity.EntityManager;
+import com.projectunknown.entity.WatcherEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +40,12 @@ public final class AnomalyManager {
         boolean active;
         int endsAt;
         int readyAt;
+        WatcherEntity watcher;
+
+        void removeWatcher() {
+            if (watcher != null) watcher.discard();
+            watcher = null;
+        }
     }
 
     private AnomalyManager() {}
@@ -107,10 +116,15 @@ public final class AnomalyManager {
             case "cooldown_up" -> a.cooldownSeconds += 5;
             case "cooldown_down" -> a.cooldownSeconds -= 5;
             case "move" -> place(a, player);
-            case "reset" -> STATES.remove(id);
+            case "reset" -> {
+                State old = STATES.remove(id);
+                if (old != null) old.removeWatcher();
+            }
+            case "entity" -> a.entity = EntityManager.nextId(a.entity);
             case "delete" -> {
                 ANOMALIES.remove(id);
-                STATES.remove(id);
+                State removed = STATES.remove(id);
+                if (removed != null) removed.removeWatcher();
                 try {
                     Files.deleteIfExists(folder.resolve(id + ".json"));
                 } catch (IOException e) {
@@ -127,13 +141,21 @@ public final class AnomalyManager {
     }
 
     private static void create(ServerPlayer player, String type) {
-        if (ANOMALIES.size() >= MAX || !(type.equals("footsteps") || type.equals("distortion"))) return;
+        if (ANOMALIES.size() >= MAX || !(type.equals("footsteps") || type.equals("distortion") || type.equals("watcher"))) return;
         int n = 1;
         while (ANOMALIES.containsKey(type + "_" + n) || Files.exists(folder.resolve(type + "_" + n + ".json"))) n++;
         Anomaly a = new Anomaly();
         a.id = type + "_" + n;
         a.type = type;
-        a.name = (type.equals("footsteps") ? "Phantom Footsteps " : "World Distortion ") + n;
+        a.name = switch (type) {
+            case "footsteps" -> "Phantom Footsteps ";
+            case "distortion" -> "World Distortion ";
+            default -> "The Watcher ";
+        } + n;
+        if (type.equals("watcher")) {
+            a.radius = 48;
+            a.durationSeconds = 30;
+        }
         place(a, player);
         ANOMALIES.put(a.id, a);
         save(a);
@@ -160,15 +182,34 @@ public final class AnomalyManager {
             State state = STATES.computeIfAbsent(a.id, key -> new State());
             List<ServerPlayer> nearby = nearby(server, a);
             if (!state.active) {
-                if (a.enabled && !nearby.isEmpty() && now >= state.readyAt) {
+                if (a.enabled && !nearby.isEmpty() && now >= state.readyAt && farEnough(a, nearby)) {
+                    if (a.type.equals("watcher")) spawnWatcher(server, a, state);
                     state.active = true;
                     state.endsAt = now + a.durationSeconds * 20;
                 }
             } else if (!a.enabled || nearby.isEmpty() || now >= state.endsAt) {
                 state.active = false;
+                state.removeWatcher();
                 state.readyAt = now + a.cooldownSeconds * 20;
             } else {
                 for (ServerPlayer player : nearby) effect(a, player, now);
+            }
+        }
+    }
+
+    /** A watcher only appears if nobody is close enough to make it vanish at once. */
+    private static boolean farEnough(Anomaly a, List<ServerPlayer> players) {
+        EntityConfig config = EntityManager.get(a.entity);
+        if (!a.type.equals("watcher")) return true;
+        if (config == null) return false;
+        double min = config.vanishDistance + 2.0;
+        return players.stream().allMatch(p -> p.distanceToSqr(a.x + 0.5, a.y, a.z + 0.5) > min * min);
+    }
+
+    private static void spawnWatcher(MinecraftServer server, Anomaly a, State state) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.dimension().identifier().toString().equals(a.dimension)) {
+                state.watcher = EntityManager.spawn(level, EntityManager.get(a.entity), a.x + 0.5, a.y, a.z + 0.5);
             }
         }
     }
