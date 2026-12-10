@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.BooleanSupplier;
@@ -20,12 +21,12 @@ class TerminalButton extends AbstractButton {
     }
 
     @Override
-    public void onPress() {
+    public void onPress(InputWithModifiers input) {
         action.run();
     }
 
     @Override
-    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         boolean active = selected.getAsBoolean();
         int background = active ? 0xFF2A1838 : isHoveredOrFocused() ? 0xFF1E1E28 : 0xFF121218;
         g.fill(getX(), getY(), getX() + width, getY() + height, background);

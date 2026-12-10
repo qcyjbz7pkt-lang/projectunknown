@@ -66,7 +66,7 @@ public class CreatorScreen extends Screen {
 
         String[] lines = {
                 "World: " + (server != null ? server.getWorldData().getLevelName() : "Multiplayer server"),
-                "Dimension: " + minecraft.level.dimension().location(),
+                "Dimension: " + minecraft.level.dimension().identifier(),
                 "Position: " + minecraft.player.blockPosition().toShortString(),
                 "Day " + (time / 24000) + ", tick " + (time % 24000) + ", " + weather,
                 "Events / anomalies / entities: not built yet"

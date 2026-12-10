@@ -1,11 +1,11 @@
 # Project: UNKNOWN (Milestone 1)
-Minecraft 1.21.1, Fabric, Java 21.
+Minecraft 1.21.11, Fabric, Java 21.
 
 **Status: written but never compiled or run.**
 
 ## Setup on macOS
 1. Install Java 21: download the Temurin 21 `.pkg` from https://adoptium.net
-2. Go to https://fabricmc.net/develop/template, choose Minecraft 1.21.1, download and unzip.
+2. Go to https://fabricmc.net/develop/template, choose Minecraft 1.21.11, download and unzip.
    You only need it for the Gradle "wrapper" (the tool that builds the project).
 3. Copy the file `gradlew` and the folder `gradle` from that template into this `projectunknown` folder.
 4. Open Terminal, type `cd ` (with a space), drag this folder onto the window, press Return.
@@ -29,7 +29,7 @@ The Gradle version there must be 9.4 or newer.
 
 ## Build the mod JAR
 `./gradlew build`, then look in `build/libs/` (use the jar without `sources` in its name).
-Installing it needs Fabric Loader and Fabric API for 1.21.1.
+Installing it needs Fabric Loader and Fabric API for 1.21.11.
 
 ## Where things are
 - `src/main/java`: shared and server code (permissions, networking)

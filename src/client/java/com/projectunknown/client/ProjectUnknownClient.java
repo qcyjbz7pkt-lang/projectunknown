@@ -12,15 +12,19 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /** Client entrypoint: keybind and screen opening. */
 public class ProjectUnknownClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath("projectunknown", "main"));
+
         // Default key is U. Players can change it in Options > Controls > Key Binds.
         KeyMapping openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.projectunknown.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, "category.projectunknown"));
+                "key.projectunknown.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openKey.consumeClick()) {
